@@ -1,0 +1,567 @@
+{
+  "name": "Day_20_AI_Enquiry_Triage_Routing",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "day20-enquiry",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        -16
+      ],
+      "id": "9bb98ffa-07c4-4a7c-ae17-6d9d42927f8c",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Customer name: {{ $json.customer_name }}\n\nCustomer email: {{ $json.email }}\n\nCustomer enquiry: {{ $json.enquiry }}\n\nRequest ID: {{ $json.request_id }}"
+            },
+            {
+              "role": "system",
+              "content": "You are a professional customer enquiry classification assistant.\n\nAnalyze the customer enquiry and return valid JSON only.\n\nAllowed categories:\n- Sales\n- Technical Support\n- General Inquiry\n- Billing\n\nAllowed urgency levels:\n- High\n- Medium\n- Low\n\nSelect the appropriate team:\n- Sales Team\n- Support Team\n- General Team\n- Billing Team\n\nReturn exactly these four fields:\n{\n  \"category\": \"\",\n  \"urgency\": \"\",\n  \"summary\": \"\",\n  \"recommended_team\": \"\"\n}\n\nRules:\n1. Use only the allowed categories and urgency levels.\n2. High urgency means the customer reports an urgent problem or inability to use an essential service.\n3. Do not invent information.\n4. If the enquiry is unclear, use General Inquiry and Low urgency.\n5. Return JSON only. Do not include Markdown or explanations."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        896,
+        0
+      ],
+      "id": "2e7f2f38-156f-494b-9106-d4f5247c626d",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const aiText = $json.output[0].content[0].text;\n\nconst classification = JSON.parse(aiText);\n\nreturn {\n  json: classification\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "9281e73c-0836-4567-a8dc-08a4ccebd3a7",
+      "name": "Parse_AI_Classification"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4bbb515b-a5f3-4b57-b1e1-191f25bd8ab3",
+              "name": "customer_name",
+              "value": "={{ $json.body.customer_name }}",
+              "type": "string"
+            },
+            {
+              "id": "9e025533-4983-4d61-8939-5be0ed230f86",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "e2e230d7-eadb-4baa-aab5-8635c4400222",
+              "name": "request_id",
+              "value": "={{ $json.body.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "09eb3725-42ee-43bf-8d74-7d96ea468045",
+              "name": "enquiry",
+              "value": "={{ $json.body.enquiry }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "f0a65eb9-97c9-4b6e-b9c7-bcf165346cf5",
+      "name": "Prepare_Enquiry_Data"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Sales",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "194a5f39-2741-4ab6-b709-e3cbad95f07a"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "4a0970dd-dc8b-4c8f-aaa3-a72dddfb1629",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Technical Support",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "e5fbfdac-ddd6-499d-9a37-15832ea436da",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "General Inquiry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9e3e64de-4131-4e22-a752-e199adc1cba0",
+                    "leftValue": "={{ $json.category }}",
+                    "rightValue": "Billing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1472,
+        0
+      ],
+      "id": "6a93eba3-d12b-46ca-83e7-20c72c27f664",
+      "name": "Route_Enquiry_By_Category"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Day_20_AI_Enquiry_CRM",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/REPLACE_WITH_YOUR_GOOGLE_SHEET_ID/edit"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request_id": "={{ $('Prepare_Enquiry_Data').item.json.request_id }}",
+            "customer_name": "={{ $('Prepare_Enquiry_Data').item.json.customer_name }}",
+            "email": "={{ $('Prepare_Enquiry_Data').item.json.email }}",
+            "category": "={{ $json.category }}",
+            "urgency": "={{ $json.urgency }}",
+            "recommended_team": "={{ $json.recommended_team }}",
+            "summary": "={{ $json.summary }}",
+            "received_at": "={{ $now.toISO() }}",
+            "follow_up_status": "={{ !$('Prepare_Enquiry_Data').item.json.enquiry?.trim() ? 'Rejected - Empty enquiry' : (!$('Prepare_Enquiry_Data').item.json.email?.trim() ? 'Missing email - Follow up' : 'Complete') }}"
+          },
+          "matchingColumns": [
+            "request_id"
+          ],
+          "schema": [
+            {
+              "id": "request_id",
+              "displayName": "request_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommended_team",
+              "displayName": "recommended_team",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "follow_up_status",
+              "displayName": "follow_up_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        32
+      ],
+      "id": "4435ff00-5119-4c93-9af0-8a50d58957f2",
+      "name": "Append or update row in sheet"
+    },
+    {
+      "parameters": {
+        "fromEmail": "REPLACE_WITH_VERIFIED_SENDER@example.com",
+        "toEmail": "REPLACE_WITH_TEAM_RECIPIENT@example.com",
+        "subject": "=\t{{ $json.urgency }} - {{ $json.category }} - New Customer Enquiry",
+        "html": "=<p>Hello Support Team,</p>\n\n<p>A new customer enquiry has been received.</p>\n\n<p>\n<strong>Customer:</strong> {{ $('Prepare_Enquiry_Data').item.json.customer_name }}<br>\n<strong>Request ID:</strong> {{ $('Prepare_Enquiry_Data').item.json.request_id }}<br>\n<strong>Email:</strong> {{ $('Prepare_Enquiry_Data').item.json.email || 'Not provided' }}<br>\n<strong>Category:</strong> {{ $json.category }}<br>\n<strong>Urgency:</strong> {{ $json.urgency }}<br>\n<strong>Recommended Team:</strong> {{ $json.recommended_team }}\n</p>\n\n<p><strong>Summary:</strong><br>\n{{ $json.summary }}</p>\n\n<p>Please review and take appropriate action.</p>\n\n<p>Regards,<br>\nAI Enquiry Management System</p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2016,
+        32
+      ],
+      "id": "83c3d45b-01cd-4153-86de-78e544772f16",
+      "name": "Send an Email"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d32f95ed-b0a0-499d-97e5-ee757e595f62",
+              "leftValue": "={{ $json.enquiry }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        -16
+      ],
+      "id": "f8e9c279-1c4c-4d55-af5f-da3aad625dc5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c231766e-0e93-4409-8b36-ff6905cfa634",
+              "name": "request_id",
+              "value": "={{ $json.request_id }}",
+              "type": "string"
+            },
+            {
+              "id": "708b43c0-1580-4f89-8003-ba4fba51bd9a",
+              "name": "validation_status",
+              "value": "Rejected",
+              "type": "string"
+            },
+            {
+              "id": "a421e9f8-fd28-4d38-acfa-64125e8e47dc",
+              "name": "error_message",
+              "value": "Customer enquiry is empty. Please provide your enquiry.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "dc7a563c-5b03-44a5-9c70-7f01b2376a0d",
+      "name": "Edit Fields"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Prepare_Enquiry_Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Parse_AI_Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare_Enquiry_Data": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse_AI_Classification": {
+      "main": [
+        [
+          {
+            "node": "Route_Enquiry_By_Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route_Enquiry_By_Category": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        []
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}
